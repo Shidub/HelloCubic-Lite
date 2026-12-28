@@ -4,9 +4,9 @@ Replacement firmware for the GeekMagic HelloCubic-Lite, written from scratch.
 
 ![Screens](screens.png)
 
-> **Not yet tried on a real cube.** It passes its tests in an emulator, but the first
-> install on hardware is still an experiment. Read "If something goes wrong" first.
-> Do not install it on any other GeekMagic model.
+> **Do not install this yet.** The first real cube it was installed on went dark: no screen and
+> no web page. The cause is not known. The same file starts normally in an emulator, so the
+> emulator cannot be relied on. Recovery may need a serial adapter wired inside the cube.
 
 ## What it does
 
@@ -40,8 +40,9 @@ To go back, open Firmware on the settings page and install the factory file.
   (the same four characters). Join it and open http://192.168.4.1. The same thing happens by
   itself if the firmware crashes three times while starting, and you can install a file there.
 - **The screen stays black.** Look for the `OpenCube-XXXX` network, or try http://opencube.local.
-- **Neither appears.** The cube then needs a USB-serial adapter wired to the ESP8266 inside, so do
-  not install this unless you accept that risk.
+- **Neither appears.** The cube needs a 3.3 V USB-serial adapter wired to the ESP8266 inside. Hold
+  GPIO0 to ground while powering it on, then write the factory file:
+  `esptool --port PORT write_flash 0x0 FW-Cube-V7.1.24.bin`
 
 ## Control it from other programs
 
