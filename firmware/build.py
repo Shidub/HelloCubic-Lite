@@ -118,5 +118,7 @@ def main():
     size = out.stat().st_size
     print(f"{out.name}: {size} bytes, sha256 {hashlib.sha256(out.read_bytes()).hexdigest()}")
     if size > MAX_SIZE: sys.exit(f"too big for web updates (limit {MAX_SIZE})")
+    # a third less to send; the bootloader unpacks it
+    (dist / f"{out.name}.gz").write_bytes(gzip.compress(out.read_bytes(), 9, mtime=0))
 
 if __name__ == "__main__": {"test": test, "emu": emu}.get(" ".join(sys.argv[1:]), main)()

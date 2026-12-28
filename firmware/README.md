@@ -23,13 +23,18 @@ Your WiFi details and pictures from the factory firmware are picked up automatic
 
 1. Keep a copy of the factory file, `Cube-V7.1.24/FW-Cube-V7.1.24.bin`.
 2. Open the cube's address in a browser and add `/update`.
-3. Choose `dist/OpenCube-1.0.0.bin`, press Update, and leave the cube plugged in until it restarts.
+3. Choose `dist/OpenCube-1.0.0.bin.gz` (or the larger `.bin`), press Update, and leave the cube
+   plugged in until it restarts. "Update Success! Rebooting..." means the file was accepted.
 4. The cube shows its new address. Open it and set your city, then a password.
 
 To go back, open Firmware on the settings page and install the factory file.
 
 ## If something goes wrong
 
+- **The old page is still there.** Browsers keep the factory pages for up to an hour, so open the
+  address in a private window. If it is still the factory page, the upload was cut off and nothing
+  was installed: unplug the cube, plug it back in, show a screen without a GIF, and try again
+  close to the router.
 - **It does not join your WiFi, or you forgot the password.** Unplug it within 10 seconds of
   starting, twice. The third start opens the network `OpenCube-XXXX` with password `cubeXXXX`
   (the same four characters). Join it and open http://192.168.4.1. The same thing happens by
