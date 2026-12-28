@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<meta charset="utf-8"><meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenCube</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#101318;--card:#191e26;--line:#2c3440;--ink:#eef2f7;--dim:#9aa4b2;--hot:#ff9f1c;--bad:#ff6b60;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main,header{max-width:680px;margin:auto;padding:16px}header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:0}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 12px}section{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px}
+.dim,small{color:var(--dim);font-size:14px}p{margin:8px 0}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap}
+input,select,button,textarea{font:inherit;color:inherit;background:#0c0f13;border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px;max-width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--hot)}input[type=range]{accent-color:var(--hot);padding:0;width:200px;border:0;background:none}
+input[type=color]{width:60px;padding:4px}input[type=number]{width:92px}.wide{width:100%}
+button{background:#262e39;cursor:pointer}button:hover{border-color:var(--dim)}button.on,button.go{background:var(--hot);border-color:var(--hot);color:#1a1000;font-weight:600}button.bad{color:var(--bad)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.row>.grow{flex:1;min-width:150px}
+#pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+#pics figure{margin:0;background:#0c0f13;border-radius:8px;overflow:hidden}#pics img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:#000}
+#pics figcaption{padding:6px 8px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pics .row{margin:0;padding:0 6px 6px;gap:6px}#pics button{flex:1;padding:4px;font-size:14px}
+.days{flex-wrap:nowrap;gap:5px}.days button{flex:1;max-width:52px;min-width:0;padding:4px 0}.alarm{border-top:1px solid var(--line);padding:8px 0}
+details summary{cursor:pointer;min-height:32px;font-weight:600}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#111;border-radius:8px;padding:10px 16px;max-width:90%;visibility:hidden}#toast.show{visibility:visible}#toast.err{background:var(--bad)}
+[hidden]{display:none!important}
+</style>
+<header><h1 id="title">OpenCube</h1><span class="dim" id="stat">Loading…</span></header>
+<main>
+<section id="wifi"><h2>WiFi</h2>
+ <p class="dim" id="wifinow"></p>
+ <div class="row"><select id="nets" class="grow" aria-label="Networks found"><option value="">Search for networks</option></select><button id="scan">Search</button></div>
+ <form id="wifiform"><div class="row"><input id="ssid" class="grow" placeholder="Network name" aria-label="Network name" maxlength="32" required autocomplete="off">
+ <input id="wpass" class="grow" type="password" placeholder="Password" aria-label="WiFi password" maxlength="64" autocomplete="off"></div>
+ <button class="go">Save and restart</button></form><small>The cube only sees 2.4 GHz networks.</small></section>
+
+<section><h2>Show now</h2><div class="row" id="faces"></div>
+ <label>Change screen automatically<select data-c="rotate" data-n><option value="0">Never</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="300">Every 5 minutes</option></select></label>
+ <div id="rot"><small>Screens to include</small><div class="row" id="rotfaces"></div></div></section>
+
+<section><h2>Timer</h2><div class="row"><input id="mins" type="number" min="1" max="1440" value="10" aria-label="Minutes"><span>minutes</span><button class="go" id="tstart">Start</button><button id="tpomo">Pomodoro</button></div>
+ <div class="row"><button data-t="pause">Pause</button><button data-t="resume">Resume</button><button data-t="reset">Stop</button><button data-t="dismiss">Stop flashing</button></div>
+ <div class="row"><label>Focus <input type="number" min="1" max="180" data-c="work" data-n></label><label>Break <input type="number" min="1" max="60" data-c="rest" data-n></label><small>minutes</small></div></section>
+
+<section><h2>Alarms</h2><small>The cube has no speaker, so an alarm flashes the screen for a minute.</small><div id="alarms"></div></section>
+
+<section><h2>Send a message</h2><form id="msg"><div class="row"><input id="mtitle" class="grow" placeholder="Title" aria-label="Title" maxlength="31"><input id="mcolor" type="color" value="#ff9f1c" aria-label="Colour"></div>
+ <div class="row"><input id="mtext" class="grow" placeholder="Message" aria-label="Message" maxlength="150"><button class="go">Send</button></div></form></section>
+
+<section><h2>Pictures</h2><p class="dim">Photos are cropped to a 240×240 square. GIFs must already be 240×240 or smaller. <span id="free"></span></p>
+ <div class="row"><input id="pick" type="file" accept="image/*" multiple aria-label="Choose pictures"></div>
+ <label>Seconds per picture<input type="number" min="2" max="3600" data-c="photoSec" data-n></label><div id="pics"></div></section>
+
+<section><h2>Weather and time zone</h2><p class="dim" id="place"></p>
+ <form class="row" id="find"><input id="q" class="grow" placeholder="City" aria-label="City" required><button class="go">Find</button></form><div id="found"></div>
+ <label>Temperature<select data-c="fahrenheit" data-b><option value="false">Celsius</option><option value="true">Fahrenheit</option></select></label>
+ <label>Time zone from location<input type="checkbox" data-c="tzAuto"></label>
+ <label id="tzrow">UTC offset<select data-c="tzMin" data-n id="tz"></select></label></section>
+
+<section><h2>Clock and display</h2>
+ <label>12-hour clock<input type="checkbox" data-c="h12"></label><label>Blinking colon<input type="checkbox" data-c="blink"></label>
+ <label>Date<select data-c="dateFmt" data-n><option value="0">Mon 5 Jan</option><option value="1">Mon Jan 5</option><option value="2">2026-01-05</option></select></label>
+ <label>Main colour<input type="color" data-c="color"></label><label>Accent colour<input type="color" data-c="accent"></label>
+ <label>Brightness<input type="range" min="1" max="100" data-c="bright" data-n></label>
+ <label>Night mode<input type="checkbox" data-c="night"></label>
+ <div id="nightrow"><label>From<input type="time" data-c="nightFrom" data-t2></label><label>To<input type="time" data-c="nightTo" data-t2></label><label>Night brightness (0 is off)<input type="range" min="0" max="100" data-c="nightBright" data-n></label></div>
+ <label>Mirrored for the glass cube<input type="checkbox" data-c="mirror"></label><label>Upside down<input type="checkbox" data-c="flip"></label></section>
+
+<section><details><summary>Home Assistant (MQTT)</summary><form id="mqtt"><div class="row"><input id="mhost" class="grow" placeholder="Broker address (empty turns it off)" aria-label="Broker address" maxlength="63"><input id="mport" type="number" min="1" max="65535" aria-label="Port"></div>
+ <div class="row"><input id="muser" class="grow" placeholder="User" aria-label="MQTT user" maxlength="32" autocomplete="off"><input id="mpass" class="grow" type="password" placeholder="Password" aria-label="MQTT password" maxlength="64" autocomplete="new-password"></div><button class="go">Save</button> <span class="dim" id="mstat"></span></form></details></section>
+
+<section><details><summary>Security, name and time server</summary>
+ <form id="sec"><p class="dim" id="secnow"></p><div class="row"><input id="apass" class="grow" type="password" placeholder="New password for this page" aria-label="New password for this page" maxlength="32" autocomplete="new-password"><button class="go">Set password</button><button type="button" id="nopass">Remove password</button></div><small>The user name is “admin”. Forgotten it? Unplug the cube within 10 seconds of starting, twice, and the third start opens setup without a password.</small></form>
+ <form id="nameform" class="row"><input id="name" class="grow" aria-label="Device name" maxlength="24" pattern="[a-z0-9][a-z0-9\-]*" title="Lower-case letters, digits and hyphens"><button>Save name and restart</button></form>
+ <label>Time server<input data-c="ntp" maxlength="47"></label></details></section>
+
+<section><details><summary>Firmware</summary><p class="dim" id="ver"></p><form id="fw" class="row"><input id="bin" class="grow" type="file" accept=".bin,.gz" aria-label="Firmware file" required><button>Install</button></form>
+ <p class="dim">Only install files made for the HelloCubic-Lite. To go back, install the factory .bin here.</p>
+ <div class="row"><button id="reboot">Restart</button><button class="bad" id="wipe">Erase all settings</button></div></details></section>
+</main><div id="toast" role="status"></div>
+<script>
+const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],NAMES={weather:'Weather',clock:'Clock',forecast:'Forecast',sky:'Moon and air',timer:'Timer',values:'Values',photos:'Pictures'};
+let C={},S={},tt;
+function toast(m,bad){const t=$('toast');t.textContent=m;t.className='show'+(bad?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',bad?6000:2500)}
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+async function api(path,opt={}){
+ let r;try{r=await fetch('/api/'+path,{...opt,headers:{'X-OpenCube':'1'}})}catch{throw Error('The cube is not answering')}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Error '+r.status);return j}
+const post=(p,d)=>api(p,{method:'POST',body:JSON.stringify(d)});
+const tell=(p,m)=>p.then(r=>{if(m)toast(m);return r}).catch(e=>{toast(e.message,1)});
+async function save(d,m='Saved'){const ok=await tell(post('config',d),m);await load();return ok}
+const hm=n=>String(n/60|0).padStart(2,0)+':'+String(n%60).padStart(2,0),mh=s=>{const[a,b]=s.split(':');return a*60+ +b};
+async function load(){
+ let j;try{j=await api('state')}catch(e){$('stat').textContent=e.message;return}
+ C=j.config;S=j.status;
+ $('title').textContent=C.name;$('stat').textContent=[S.time,S.temp!=null&&(C.fahrenheit?Math.round(S.temp*1.8+32)+' °F':Math.round(S.temp)+' °C')].filter(Boolean).join(' · ')||(S.setup?'Setup':'Online');
+ for(const e of all('[data-c]')){if(e===document.activeElement&&e.type!='checkbox')continue;const v=C[e.dataset.c];if(e.type=='checkbox')e.checked=v;else if('t2'in e.dataset)e.value=hm(v);else e.value=v;
+  if(e.tagName=='SELECT'&&e.selectedIndex<0){e.append(new Option(v+(e.dataset.c=='rotate'?' seconds':''),v));e.value=v}}
+ $('rot').hidden=!C.rotate;$('nightrow').hidden=!C.night;$('tzrow').hidden=C.tzAuto;
+ $('faces').replaceChildren(...Object.keys(NAMES).map(f=>el('button',{textContent:NAMES[f],className:S.face==f?'on':'',onclick:()=>save({face:f},'')})));
+ $('rotfaces').replaceChildren(...Object.keys(NAMES).map(f=>{const on=C.faces.includes(f);return el('button',{textContent:NAMES[f],className:on?'on':'',ariaPressed:on,onclick:()=>save({faces:on?C.faces.filter(x=>x!=f):[...C.faces,f]},'')})}));
+ $('wifinow').textContent=S.setup?'Not connected. Choose your network to finish setup.':'Connected to '+C.ssid+' ('+S.rssi+' dBm), address '+S.ip;
+ $('place').textContent=C.hasPlace?(C.city||'Location')+' ('+C.lat.toFixed(2)+', '+C.lon.toFixed(2)+')'+(S.weather?': '+S.weather:''):'No city set yet, so there is no weather.';
+ for(const[i,k]of[['mhost','mqttHost'],['mport','mqttPort'],['muser','mqttUser'],['name','name']])if($(i)!==document.activeElement)$(i).value=C[k];
+ $('mpass').placeholder=C.hasMqttPass?'Password (saved)':'Password';$('mstat').textContent=C.mqttHost?(S.mqtt?'Connected':'Not connected'):'';
+ $('secnow').textContent=S.recovery?'Recovery mode: the password is not being checked.':C.hasAdminPass?'This page is protected by a password.':'Anyone on your WiFi can open this page. Set a password to stop that.';
+ $('nopass').hidden=!C.hasAdminPass;$('ver').textContent='OpenCube '+S.version+', up '+(S.uptime/3600|0)+' h, '+(S.heap/1024|0)+' KB memory free. Last restart: '+S.reset;
+ alarms()}
+function alarms(){if($('alarms').contains(document.activeElement)&&document.activeElement.tagName=='INPUT'&&document.activeElement.type!='checkbox')return;
+ const put=()=>save({alarms:C.alarms});
+ $('alarms').replaceChildren(...C.alarms.map((a,i)=>el('div',{className:'alarm'},el('div',{className:'row'},
+  el('input',{type:'checkbox',checked:a.on,ariaLabel:'Alarm '+(i+1)+' on',onchange:e=>{a.on=e.target.checked;put()}}),
+  el('input',{type:'time',value:hm(a.at),ariaLabel:'Time',onchange:e=>{if(e.target.value){a.at=mh(e.target.value);put()}}}),
+  el('input',{className:'grow',value:a.label,maxLength:23,ariaLabel:'Label',onchange:e=>{a.label=e.target.value;put()}})),
+  el('div',{className:'row days'},...[1,2,3,4,5,6,0].map(d=>el('button',{textContent:['Su','Mo','Tu','We','Th','Fr','Sa'][d],className:a.days>>d&1?'on':'',ariaPressed:!!(a.days>>d&1),onclick:()=>{a.days^=1<<d;put()}}))))))}
+for(const e of all('[data-c]'))e.onchange=()=>{let v=e.type=='checkbox'?e.checked:e.value;if('n'in e.dataset){if(v===''||!e.checkValidity())return toast('That value is out of range',1);v=+v}if('b'in e.dataset)v=v=='true';if('t2'in e.dataset){if(!v)return;v=mh(v)}save({[e.dataset.c]:v})};
+for(let m=-720;m<=840;m+=15){const s=m<0?'−':'+',a=Math.abs(m);$('tz').add(new Option('UTC'+s+hm(a),m))}
+const form=(id,fn)=>$(id).onsubmit=e=>{e.preventDefault();fn()};
+$('scan').onclick=async()=>{$('scan').disabled=true;$('scan').textContent='Searching…';
+ try{let j;for(let i=0;i<15;i++){j=await api('scan');if(!j.busy)break;await new Promise(r=>setTimeout(r,1000))}
+  const seen=new Set,n=j.networks.sort((a,b)=>b.rssi-a.rssi).filter(x=>x.ssid&&!seen.has(x.ssid)&&seen.add(x.ssid));
+  $('nets').replaceChildren(new Option(n.length?'Choose a network':'No networks found',''),...n.map(x=>new Option(x.ssid+(x.open?' (open)':''),x.ssid)))}catch(e){toast(e.message,1)}
+ $('scan').disabled=false;$('scan').textContent='Search'};
+$('nets').onchange=e=>{$('ssid').value=e.target.value;$('wpass').focus()};
+form('wifiform',async()=>{if(await tell(post('config',{ssid:$('ssid').value,wifiPass:$('wpass').value})))toast('Saved. The cube is restarting and will show its new address.')});
+form('msg',()=>tell(post('notify',{title:$('mtitle').value,text:$('mtext').value,color:$('mcolor').value}),'Sent'));
+$('tstart').onclick=()=>{const m=+$('mins').value;if(!(m>0))return toast('Enter a number of minutes',1);tell(post('timer',{action:'start',seconds:Math.round(m*60)}),'Timer started').then(load)};
+$('tpomo').onclick=()=>tell(post('timer',{action:'pomodoro'}),'Pomodoro started').then(load);
+for(const b of all('[data-t]'))b.onclick=()=>tell(post('timer',{action:b.dataset.t}),'Done').then(load);
+form('find',async()=>{const f=$('found');f.textContent='Searching…';
+ try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&name='+encodeURIComponent($('q').value));const j=await r.json();
+  f.replaceChildren(...(j.results||[]).map(x=>el('button',{className:'wide',style:'text-align:left;margin-top:6px',textContent:[x.name,x.admin1,x.country].filter(Boolean).join(', '),onclick:()=>{f.replaceChildren();save({city:x.name,lat:x.latitude,lon:x.longitude},'Location saved')}})));
+  if(!j.results)f.textContent='No match. Check the spelling, or try a larger town nearby.'}catch{f.textContent='City search needs this phone or computer to be online.'}});
+form('mqtt',()=>{const d={mqttHost:$('mhost').value.trim(),mqttPort:+$('mport').value||1883,mqttUser:$('muser').value};if($('mpass').value)d.mqttPass=$('mpass').value;save(d);$('mpass').value=''});
+form('sec',()=>{const p=$('apass').value;if(p.length<8)return toast('Use at least 8 characters',1);save({adminPass:p},'Password set. Sign in as admin when asked.');$('apass').value=''});
+$('nopass').onclick=()=>confirm('Let anyone on your WiFi change the cube?')&&save({adminPass:''},'Password removed');
+form('nameform',async()=>{if(await save({name:$('name').value},''))tell(post('reboot',{}),'Restarting with the new name')});
+$('reboot').onclick=()=>tell(post('reboot',{}),'Restarting');
+$('wipe').onclick=()=>confirm('Erase WiFi and all other settings? Pictures stay.')&&tell(post('reset',{}),'Erased. The cube is restarting in setup mode.');
+function send(path,name,blob,step){return new Promise((ok,no)=>{const x=new XMLHttpRequest,f=new FormData;f.append('file',blob,name);x.open('POST','/api/'+path);x.setRequestHeader('X-OpenCube','1');
+ x.upload.onprogress=e=>step(Math.round(e.loaded/e.total*100));x.onerror=()=>no(Error('The connection dropped'));x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}x.status<300?ok():no(Error(j.error||'Error '+x.status))};x.send(f)})}
+form('fw',async()=>{const f=$('bin').files[0];if(!confirm('Install '+f.name+'? Keep the cube plugged in until it restarts.'))return;
+ try{await send('update','fw.bin',f,p=>toast('Installing '+p+'%'));toast('Installed. The cube is restarting.')}catch(e){toast(e.message,1)}});
+$('pick').onchange=async e=>{const files=[...e.target.files];let done=0;
+ for(const f of files){let url;try{const gif=f.type=='image/gif',base=(f.name.replace(/\.[^.]*$/,'').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,20)||'picture'),im=new Image;
+   im.src=url=URL.createObjectURL(f);await im.decode().catch(()=>{throw Error('This browser cannot open '+f.name)});let blob=f;
+   if(gif){if(im.naturalWidth>240||im.naturalHeight>240)throw Error(f.name+' is '+im.naturalWidth+'×'+im.naturalHeight+'. Resize it to 240×240 first.')}
+   else{const c=el('canvas',{width:240,height:240}),s=Math.min(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,240,240);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9))}
+   if(blob.size>free)throw Error('Not enough space for '+f.name);
+   await send('image',base+(gif?'.gif':'.jpg'),blob,p=>toast('Uploading '+f.name+' '+p+'%'));done++;await pics()}catch(x){toast(x.message,1);break}finally{URL.revokeObjectURL(url)}}
+ e.target.value='';if(done==files.length)toast('Uploaded')};
+let free=0;
+async function pics(){let j;try{j=await api('files')}catch{return}free=j.free;$('free').textContent=(free/1048576).toFixed(1)+' MB free.';const box=$('pics');box.replaceChildren();
+ for(const f of j.files.sort((a,b)=>a.name.localeCompare(b.name))){const im=el('img',{alt:''});const u=encodeURIComponent(f.name);
+  box.append(el('figure',{},im,el('figcaption',{textContent:f.name,title:f.name+', '+Math.ceil(f.size/1024)+' KB'}),el('div',{className:'row'},el('button',{textContent:'Show',onclick:()=>tell(post('show',{name:f.name}),'Showing').then(load)}),el('button',{textContent:'Delete',className:'bad',onclick:()=>confirm('Delete '+f.name+'?')&&tell(api('image?name='+u,{method:'DELETE'}),'Deleted').then(pics)}))));
+  await new Promise(r=>{im.onload=im.onerror=r;im.src='/api/image?name='+u+'&s='+f.size})}}
+load().then(()=>{if(!S.setup)$('mqtt').closest('section').after($('wifi'));pics()});
+setInterval(()=>document.hidden||load(),10000);
+</script>
+</html>
